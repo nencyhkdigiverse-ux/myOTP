@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Django OTP Login</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            width: 320px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .msg {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+    {% csrf_token %}
+    <div class="card">
+        <h3 style="text-align: center;">OTP Login</h3>
+        <div id="phone-section">
+            <input type="text" id="phone" placeholder="Phone Number (+91...)">
+            <button onclick="sendOTP()">Send OTP</button>
+        </div>
+        <div id="otp-section" style="display: none;">
+            <input type="text" id="otp-code" placeholder="Enter 4-digit OTP">
+            <button onclick="verifyOTP()">Verify OTP</button>
+        </div>
+        <div id="message" class="msg"></div>
+    </div>
+
+    <script>
+        function sendOTP() {
+            let phone = document.querySelector('#phone').value;
+            let data = new FormData();
+            data.append('phone', phone);
+            data.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+            fetch('/send-otp/', { method: 'POST', body: data })
+                .then(res => res.json())
+                .then(res => {
+                    document.querySelector('#message').innerText = res.msg;
+                    if (res.status === 'success') {
+                        document.querySelector('#phone-section').style.display = 'none';
+                        document.querySelector('#otp-section').style.display = 'block';
+                    }
+                });
+        }
+
+        function verifyOTP() {
+            let otp = document.querySelector('#otp-code').value;
+            let data = new FormData();
+            data.append('otp', otp);
+            data.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+            fetch('/verify-otp/', { method: 'POST', body: data })
+                .then(res => res.json())
+                .then(res => {
+                    document.querySelector('#message').innerText = res.msg;
+                    document.querySelector('#message').style.color = res.status === 'success' ? 'green' : 'red';
+
+                    // Redirect to dashboard after successful verification
+                    if (res.status === 'success' && res.redirect_url) {
+                        setTimeout(() => {
+                            window.location.href = res.redirect_url;
+                        }, 1500); // Wait 1.5 seconds to show success message
+                    }
+                })
+                .catch(err => {
+                    console.error("Error:", err);
+                    document.querySelector('#message').innerText = "Something went wrong!";
+                });
+        }
+    </script>
+</body>
+
+</html>
